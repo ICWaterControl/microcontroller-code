@@ -29,7 +29,7 @@ const uint8_t echoPin = 18; // Pino de eco (echo)
 
 // Intervalo entre as leituras e publicações dos dados do sensor (em segundos)
 #define uS_TO_S_FACTOR 1000000ULL
-constexpr int SLEEP_TIME_IN_SECONDS = 5; // 5 segundos
+constexpr float SLEEP_TIME_IN_SECONDS = 1800; // 30 minutos
 constexpr int TIME_TO_SLEEP = SLEEP_TIME_IN_SECONDS * uS_TO_S_FACTOR;
 constexpr unsigned long NETWORK_BUDGET_MS = 12000;
 constexpr uint32_t NTP_SYNC_EVERY_CYCLES = 12;
@@ -40,10 +40,10 @@ RTC_DATA_ATTR uint32_t wakeCycleCounter = 0;
 // --- Instâncias dos Objetos (Composição) ---
 
 UltrasonicSensor ultrasonicSensor;
-BatterySensor batterySensor;
+FuelGauge fuelGauge;
 MqttManager mqttManager;
 MqttPublisher mqttPublisher(mqttManager);
-PublishManager publishManager(mqttPublisher, ultrasonicSensor, batterySensor);
+PublishManager publishManager(mqttPublisher, ultrasonicSensor, fuelGauge);
 WifiManager wifiManager;
 
 /**
@@ -59,10 +59,10 @@ WifiManager wifiManager;
  */
 void setup()
 {
-    setCpuFrequencyMhz(80);
+    setCpuFrequencyMhz(160);
 
     Serial.begin(115200);
-    delay(10);
+    delay(100);
 
     Serial.print(device_name);
     Serial.println(" is running");
@@ -71,13 +71,14 @@ void setup()
     mqttManager.setPublishManager(&publishManager);
     wifiManager.setPublishManager(&publishManager);
 
-    // batterySensor.begin();
+    fuelGauge.begin();
     publishManager.iniciarSPIFFS();
     ultrasonicSensor.begin(trigPin, echoPin);
+    btStop(); // Desativa o Bluetooth
 
-    wakeCycleCounter++;
+    /*akeCycleCounter++;
     const bool shouldSyncNtp =
-        (wakeCycleCounter == 1) || (wakeCycleCounter % NTP_SYNC_EVERY_CYCLES == 0);
+        (wakeCycleCounter == 1) || (wakeCycleCounter % NTP_SYNC_EVERY_CYCLES == 0);*/
 
     const unsigned long networkWindowStart = millis();
     auto remainingNetworkBudgetMs = [networkWindowStart]() -> unsigned long
@@ -91,9 +92,8 @@ void setup()
     {
         wifiManager.reconectar(remainingNetworkBudgetMs());
     }
-    btStop(); // Desativa o Bluetooth
 
-    if (wifiManager.isConectado() && shouldSyncNtp)
+    /*if (wifiManager.isConectado() && shouldSyncNtp)
     {
         const unsigned long timeoutNtp = remainingNetworkBudgetMs();
         if (timeoutNtp > 0)
@@ -108,7 +108,7 @@ void setup()
     else if (!wifiManager.isConectado())
     {
         publishManager.publicarLogSistema("WiFi indisponivel; NTP sera ignorado neste ciclo", "ERROR");
-    }
+    }*/
 
     bool pingou = wifiManager.ping(AWS_IOT_ENDPOINT);
 
@@ -132,20 +132,24 @@ void setup()
         }
     }
 
-    publishManager.publicarDistancia();
+    delay(1000);
 
-    /* if (mqttConectado && remainingNetworkBudgetMs() > 0)
+    if (mqttConectado && remainingNetworkBudgetMs() > 0)
     {
+        publishManager.publicarBateria();
+        publishManager.publicarDistancia();
         mqttPublisher.enviarLogsPendentes();
     }
-    publishManager.publicarBateria();
-    batterySensor.sleep();*/
 
-    // Serial.println("Entrando em modo deep sleep por 30 minutos...");
+    Serial.println("Entrando em modo deep sleep por " + String(SLEEP_TIME_IN_SECONDS) + " segundos...");
+    fuelGauge.sleep();
     gpio_deep_sleep_hold_en();
     esp_sleep_enable_timer_wakeup(TIME_TO_SLEEP);
     esp_deep_sleep_start();
 }
+
+/*const int timeout = 100; // 0.1 segundos
+int lastTime = 0;*/
 
 /**
  * @brief Função de loop principal do sistema.
@@ -157,4 +161,9 @@ void setup()
  */
 void loop()
 {
+    /*if (millis() - lastTime >= timeout)
+    {
+        publishManager.publicarDistancia();
+        lastTime = millis();
+    }*/
 }

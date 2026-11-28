@@ -17,7 +17,7 @@
 const String PublishManager::TOPICO_MEDICOES = "/measurement";
 const String PublishManager::TOPICO_SISTEMA = "/system";
 
-PublishManager::PublishManager(MqttPublisher &publisher, UltrasonicSensor &ultrasonic, BatterySensor &battery)
+PublishManager::PublishManager(MqttPublisher &publisher, UltrasonicSensor &ultrasonic, FuelGauge &battery)
     : m_publisher(publisher), m_ultrasonic(ultrasonic), m_battery(battery) {}
 
 String PublishManager::getTopicoMedicoes()
@@ -33,7 +33,7 @@ String PublishManager::criarJsonLog(const String &mensagem, const String &status
     JsonDocument doc;
     struct tm timeinfo;
 
-    configTime(-3 * 3600, 0, "pool.ntp.org", "time.nist.gov");
+    /*configTime(-3 * 3600, 0, "pool.ntp.org", "time.nist.gov");
     if (getLocalTime(&timeinfo))
     {
         char timeString[64];
@@ -44,7 +44,7 @@ String PublishManager::criarJsonLog(const String &mensagem, const String &status
     {
         Serial.println("Erro ao obter horário dessa leitura.");
         doc["timestamp"] = "";
-    }
+    }*/
 
     // Adiciona os campos ao JSON
     doc["id"] = device_uuid;
@@ -103,6 +103,8 @@ void PublishManager::publicarDistancia()
 
     Serial.println(jsonPayload);
     m_publisher.publicar(getTopicoMedicoes().c_str(), jsonPayload);
+
+    delay(200);
 }
 
 /**
@@ -116,7 +118,7 @@ void PublishManager::publicarBateria()
     String msg = "Bateria: " + String(batteryPercentage) + "% (" + String(batteryVoltage) + "V)";
     String jsonPayload = criarJsonLog(msg, "SUCCESS", -1, batteryPercentage, batteryVoltage);
 
-    // Serial.println(jsonPayload);
+    Serial.println(jsonPayload);
     m_publisher.publicar(getTopicoMedicoes().c_str(), jsonPayload);
 }
 

@@ -5,9 +5,10 @@
 #include <SparkFun_MAX1704x_Fuel_Gauge_Arduino_Library.h>
 
 // Driver para o fuel gauge MAX1704x
-class BatterySensor {
+class FuelGauge
+{
 public:
-    BatterySensor() = default;
+    FuelGauge() = default;
 
     // Inicializa I2C e o sensor de bateria
     void begin();
@@ -16,7 +17,7 @@ public:
     void sleep();
 
     // Lê porcentagem e voltagem da bateria
-    void lerDados(float& percentage, float& voltage);
+    void lerDados(float &percentage, float &voltage);
 
 private:
     SFE_MAX1704X m_fuelGauge;

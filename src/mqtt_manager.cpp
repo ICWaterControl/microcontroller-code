@@ -36,6 +36,7 @@ void MqttManager::configurar(const char *server, int port)
     m_espClient.setCertificate(AWS_IOT_DEVICE_CERT);
     m_espClient.setPrivateKey(AWS_IOT_PRIVATE_KEY);
     m_client.setServer(m_server, m_port);
+    m_client.setBufferSize(kMqttMsgBufferSize);
 }
 
 PubSubClient &MqttManager::getClient()

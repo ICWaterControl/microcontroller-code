@@ -15,7 +15,7 @@ O firmware é estruturado com **orientação a objetos em C++**, onde cada módu
 ## ✨ Funcionalidades Principais
 
 -   **Medição de Nível:** Leitura da distância da lâmina d'água com sensor ultrassônico (classe `UltrasonicSensor`).
--   **Monitoramento de Bateria:** Leitura de voltagem e porcentagem de carga via fuel gauge MAX1704x (classe `BatterySensor`).
+-   **Monitoramento de Bateria:** Leitura de voltagem e porcentagem de carga via fuel gauge MAX1704x (classe `FuelGauge`).
 -   **Conectividade:** Conexão a redes Wi-Fi com portal captivo e reconexão automática (classe `WifiManager`).
 -   **Comunicação MQTT:** Envio de dados para o AWS IoT Core usando protocolo seguro TLS/SSL (classe `MqttManager`).
 -   **Publicação com Fallback:** Publicação MQTT com armazenamento local em SPIFFS quando offline (classe `MqttPublisher`).
@@ -102,7 +102,7 @@ Siga os passos abaixo para compilar e executar o projeto.
 .
 ├── include/                # Cabeçalhos das classes (.h)
 │   ├── aws_iot_config.h    # Certificados e endpoint do AWS IoT Core
-│   ├── battery_sensor.h    # Classe BatterySensor
+│   ├── battery_sensor.h    # Classe FuelGauge
 │   ├── main.h              # Inclusões agregadas para main.cpp
 │   ├── mqtt_manager.h      # Classe MqttManager
 │   ├── mqtt_publisher.h    # Classe MqttPublisher
@@ -112,7 +112,7 @@ Siga os passos abaixo para compilar e executar o projeto.
 ├── lib/                    # Bibliotecas locais (se houver)
 ├── src/                    # Implementação das classes (.cpp)
 │   ├── main.cpp            # Ponto de entrada: instanciação e orquestração
-│   ├── battery_sensor.cpp  # Implementação de BatterySensor
+│   ├── battery_sensor.cpp  # Implementação de FuelGauge
 │   ├── mqtt_manager.cpp    # Implementação de MqttManager
 │   ├── mqtt_publisher.cpp  # Implementação de MqttPublisher
 │   ├── publish_manager.cpp # Implementação de PublishManager
@@ -141,7 +141,7 @@ classDiagram
         +lerDistancia() long
     }
 
-    class BatterySensor {
+    class FuelGauge {
         -SFE_MAX1704X _fuelGauge
         +begin()
         +sleep()
@@ -167,7 +167,7 @@ classDiagram
     class PublishManager {
         -MqttPublisher& _publisher
         -UltrasonicSensor& _ultrasonic
-        -BatterySensor& _battery
+        -FuelGauge& _battery
         +iniciarSPIFFS() bool
         +publicarDistancia()
         +publicarBateria()
@@ -188,7 +188,7 @@ classDiagram
     MqttPublisher --> MqttManager : referência
     PublishManager --> MqttPublisher : referência
     PublishManager --> UltrasonicSensor : referência
-    PublishManager --> BatterySensor : referência
+    PublishManager --> FuelGauge : referência
     WifiManager ..> PublishManager : ponteiro (injetado)
     MqttManager ..> PublishManager : ponteiro (injetado)
 ```
@@ -198,7 +198,7 @@ classDiagram
 | Classe | Responsabilidade |
 | :--- | :--- |
 | **`UltrasonicSensor`** | Driver do sensor HC-SR04. Encapsula pinos e constantes de temporização. Realiza 5 leituras com média. |
-| **`BatterySensor`** | Driver do fuel gauge MAX1704x. Gerencia I2C, leitura de SOC/voltagem e modo sleep. |
+| **`FuelGauge`** | Driver do fuel gauge MAX1704x. Gerencia I2C, leitura de SOC/voltagem e modo sleep. |
 | **`MqttManager`** | Gerencia a conexão TLS com o AWS IoT Core. Encapsula `WiFiClientSecure` e `PubSubClient`. |
 | **`MqttPublisher`** | Publica mensagens MQTT com fallback automático para SPIFFS. Gerencia reenvio de logs pendentes. |
 | **`PublishManager`** | Orquestra sensores e publicação. Cria payloads JSON com timestamp e coordena todas as publicações. |
@@ -224,7 +224,7 @@ O ESP32 opera em ciclos de **deep sleep de 30 minutos**. A cada despertar, o `se
 9. mqttPublisher.enviarLogsPendentes() → Reenvia logs offline
 10. publishManager.publicarDistancia() → Lê e publica distância
 11. publishManager.publicarBateria()   → Lê e publica bateria
-12. batterySensor.sleep()          → Desliga fuel gauge
+12. FuelGauge.sleep()          → Desliga fuel gauge
 13. esp_deep_sleep_start()         → Entra em deep sleep (30 min)
 ```
 

@@ -8,14 +8,14 @@
 
 class MqttPublisher;
 class UltrasonicSensor;
-class BatterySensor;
+class FuelGauge;
 
 // Gerenciador de publicação de dados e logs do sistema
 class PublishManager
 {
 public:
     // Constrói com referências ao publicador e sensores
-    PublishManager(MqttPublisher &publisher, UltrasonicSensor &ultrasonic, BatterySensor &battery);
+    PublishManager(MqttPublisher &publisher, UltrasonicSensor &ultrasonic, FuelGauge &battery);
 
     // Inicializa o sistema de arquivos SPIFFS
     bool iniciarSPIFFS();
@@ -32,7 +32,7 @@ public:
 private:
     MqttPublisher &m_publisher;
     UltrasonicSensor &m_ultrasonic;
-    BatterySensor &m_battery;
+    FuelGauge &m_battery;
 
     static const String TOPICO_MEDICOES;
     static const String TOPICO_SISTEMA;
